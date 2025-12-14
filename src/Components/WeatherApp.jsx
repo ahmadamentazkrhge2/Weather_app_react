@@ -1,17 +1,15 @@
 import React, { useState } from "react";
+import SearchBar from "./SearchBar";
+import { motion } from "framer-motion";
+import WeatherDetails from "./WeatherDetails";
+import WeatherInfo from "./WeatherInfo";
 
 export default function WeatherApp() {
   const API_key = `1c6347cf6f33ff47d366c600fe11cde4`;
-  const [data, setData] = useState(null); 
+  const [data, setData] = useState(null);
   const [cityName, setCityName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-
-  function handleKeyDown(e) {
-    if (e.key === "Enter") {
-      search();
-    }
-  }
 
   function search() {
     if (!cityName.trim()) {
@@ -21,40 +19,42 @@ export default function WeatherApp() {
 
     setLoading(true);
     setError("");
-    
-    fetch(`https://api.openweathermap.org/data/2.5/weather?q=${cityName}&appid=${API_key}`)
+
+    fetch(
+      `https://api.openweathermap.org/data/2.5/weather?q=${cityName}&appid=${API_key}`
+    )
       .then((res) => {
         if (!res.ok) throw new Error("City not found");
         return res.json();
       })
-      .then((data) => {
-        setData(data);
-        
-      })
+      .then((data) => setData(data))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }
 
+  const getBackground = (weather) => {
+    if (!weather) return "from-blue-500 to-indigo-700";
+    const main = weather.main.toLowerCase();
+    if (main.includes("cloud")) return "from-gray-400 to-gray-600";
+    if (main.includes("rain")) return "from-blue-700 to-gray-700";
+    if (main.includes("snow")) return "from-white to-blue-300";
+    if (main.includes("clear")) return "from-yellow-400 to-orange-500";
+    return "from-blue-500 to-indigo-700";
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center p-6">
+    <div
+      className={`min-h-screen bg-gradient-to-br ${getBackground(
+        data?.weather[0]
+      )} flex items-center justify-center p-6 transition-colors duration-700`}
+    >
       <div className="bg-white/10 backdrop-blur-xl rounded-3xl p-8 w-full max-w-sm shadow-xl text-white">
-        <h1 className="text-center pb-5 text-3xl">Weather App</h1>
-        <div className="flex gap-2 mb-6">
-          <input
-            type="text"
-            placeholder="Search city..."
-            className="w-full p-3 rounded-2xl bg-white/20 placeholder-white/70 text-white outline-none"
-            value={cityName}
-            onChange={(e) => setCityName(e.target.value)}
-            onKeyDown={handleKeyDown}
-          />
-          <button
-            className="px-6 bg-white/20 text-white rounded-2xl hover:bg-white/30 transition flex items-center"
-            onClick={search}
-          >
-            Search
-          </button>
-        </div>
+        <h1 className="text-center pb-5 text-3xl font-bold">Weather App</h1>
+        <SearchBar
+          cityName={cityName}
+          setCityName={setCityName}
+          search={search}
+        />
 
         {loading && (
           <div className="flex justify-center mt-4">
@@ -65,35 +65,14 @@ export default function WeatherApp() {
         {error && <p className="text-center mt-4 text-red-400">{error}</p>}
 
         {data?.main && data?.weather && !loading && !error && (
-          <div>
-            <div className="text-center">
-              <h1 className="text-4xl font-bold">{data.name}</h1>
-              <p className="text-xl opacity-80 mt-1">{data.weather[0].description}</p>
-            </div>
-
-            <div className="text-center mt-6">
-              <p className="text-7xl font-semibold">
-                {Math.round(data.main.temp - 273.15)}°C
-              </p>
-            </div>
-
-            <div className="mt-8 grid grid-cols-3 gap-3 text-sm">
-              <div className="bg-white/20 rounded-2xl p-3 text-center">
-                <p className="font-medium">Humidity</p>
-                <p className="mt-1 text-lg">{data.main.humidity}%</p>
-              </div>
-
-              <div className="bg-white/20 rounded-2xl p-3 text-center">
-                <p className="font-medium">Wind</p>
-                <p className="mt-1 text-lg">{data.wind.speed} km/h</p>
-              </div>
-
-              <div className="bg-white/20 rounded-2xl p-3 text-center">
-                <p className="font-medium">Feels Like</p>
-                <p className="mt-1 text-lg">{Math.round(data.main.feels_like - 273.15)}°C</p>
-              </div>
-            </div>
-          </div>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <WeatherInfo data={data} />
+            <WeatherDetails data={data} />
+          </motion.div>
         )}
       </div>
     </div>
